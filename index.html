@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ห้องทดลองเสมือนจริง: การแกว่งของลูกตุ้มอย่างง่าย — กิจกรรม 8.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg0:#0A1432; --bg1:#0E2247; --surface:#122A52; --surface2:#163461;
+    --border:#28467A; --border-soft:#1E3A6B;
+    --gold:#F4C430; --gold-soft:#F6CE5B; --gold-dim:#C99A22;
+    --white:#FFFFFF; --text:#D6E0F2; --muted:#92A6C9; --muted2:#6E83A8;
+    --red:#FF5C5C; --green:#36E0A0; --cyan:#5BC8FF; --blue:#8FB2E6; --slate:#7E97C2;
+    --ok:#2BD49B;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg0);color:var(--text);font-family:'Sarabun',system-ui,sans-serif}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1100px 700px at 80% -10%, rgba(244,196,48,.07), transparent 60%),
+      radial-gradient(900px 600px at -10% 110%, rgba(91,200,255,.06), transparent 55%),
+      linear-gradient(160deg,var(--bg0),var(--bg1));
+    background-attachment:fixed;
+    padding:0 0 64px;
+  }
+  .wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+  h1,h2,h3,.kanit{font-family:'Kanit',sans-serif}
+
+  /* header */
+  header{padding:26px 0 18px;border-bottom:1px solid var(--border-soft);margin-bottom:26px;
+    background:linear-gradient(180deg, rgba(244,196,48,.04), transparent)}
+  .eyebrow{font-family:'Kanit';font-weight:600;font-size:13px;letter-spacing:3px;color:var(--gold);text-transform:uppercase}
+  header h1{font-weight:700;font-size:clamp(22px,3.4vw,34px);color:#fff;margin-top:6px;line-height:1.2}
+  header p{color:var(--muted);margin-top:8px;font-size:15px;max-width:760px}
+  .credit{color:var(--muted2);font-size:12.5px;margin-top:10px}
+
+  /* layout */
+  .lab{display:grid;grid-template-columns:1.25fr .95fr;gap:22px;align-items:start}
+  @media(max-width:920px){.lab{grid-template-columns:1fr}}
+
+  .panel{background:linear-gradient(180deg,var(--surface),var(--surface2));border:1px solid var(--border);
+    border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.35);padding:18px}
+  .panel h2{font-size:17px;font-weight:600;color:#fff;display:flex;align-items:center;gap:9px;margin-bottom:14px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+
+  /* stage */
+  .stage-wrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--border-soft);
+    background:radial-gradient(120% 90% at 50% 0%, #14305c 0%, #0c1c3d 70%)}
+  canvas#stage{display:block;width:100%;height:auto;touch-action:none}
+  .badge{position:absolute;top:12px;left:12px;background:rgba(255,92,92,.16);border:1px solid var(--red);
+    color:#ffd0d0;font-family:'Kanit';font-size:12.5px;font-weight:500;padding:6px 11px;border-radius:20px;
+    display:none;backdrop-filter:blur(4px)}
+  .badge.show{display:block}
+  .stage-tip{position:absolute;bottom:10px;left:12px;color:var(--muted2);font-size:11.5px}
+
+  /* transport */
+  .transport{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  button.btn{font-family:'Kanit';font-weight:500;font-size:14px;border:none;border-radius:11px;padding:11px 16px;
+    cursor:pointer;transition:transform .08s, filter .15s, background .15s;display:flex;align-items:center;gap:7px}
+  button.btn:active{transform:translateY(1px)}
+  .btn-gold{background:var(--gold);color:#0A1432}
+  .btn-gold:hover{filter:brightness(1.06)}
+  .btn-ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border)}
+  .btn-ghost:hover{background:rgba(255,255,255,.11)}
+  .btn:focus-visible{outline:3px solid var(--gold-soft);outline-offset:2px}
+
+  /* controls */
+  .ctrl{margin-bottom:16px}
+  .ctrl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+  .ctrl-head label{font-family:'Kanit';font-weight:500;font-size:14px;color:#fff}
+  .ctrl-head .val{font-family:'Kanit';font-weight:600;font-size:14px;color:var(--gold-soft)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,var(--gold) 0%,var(--gold) var(--fill,40%),#24406f var(--fill,40%),#24406f 100%);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;
+    background:#fff;border:3px solid var(--gold);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+  input[type=range]::-moz-range-thumb{width:19px;height:19px;border-radius:50%;background:#fff;border:3px solid var(--gold);cursor:pointer}
+  input[type=range]:focus-visible{outline:3px solid var(--gold-soft);outline-offset:4px}
+
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .chip{font-family:'Kanit';font-size:12.5px;font-weight:500;padding:7px 12px;border-radius:20px;cursor:pointer;
+    background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--text);transition:.15s}
+  .chip:hover{background:rgba(244,196,48,.12);border-color:var(--gold-dim)}
+  .chip.active{background:var(--gold);color:#0A1432;border-color:var(--gold)}
+  .chip:focus-visible{outline:3px solid var(--gold-soft);outline-offset:2px}
+
+  /* vector toggles */
+  .vecs{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .vec{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.04);border:1px solid var(--border-soft);
+    border-radius:10px;padding:9px 11px;cursor:pointer;user-select:none;transition:.15s}
+  .vec:hover{background:rgba(255,255,255,.07)}
+  .vec input{accent-color:var(--gold);width:16px;height:16px;cursor:pointer}
+  .swatch{width:22px;height:4px;border-radius:3px}
+  .vec span{font-size:13px}
+  .vec small{display:block;color:var(--muted2);font-size:10.5px;font-family:'Sarabun'}
+
+  /* readouts */
+  .reads{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .read{background:rgba(255,255,255,.045);border:1px solid var(--border-soft);border-radius:12px;padding:11px 13px}
+  .read .k{font-size:11.5px;color:var(--muted);font-family:'Sarabun'}
+  .read .v{font-family:'Kanit';font-weight:600;font-size:20px;color:#fff;margin-top:2px;line-height:1.1}
+  .read .v small{font-size:12px;color:var(--muted);font-weight:400}
+  .read.hi{background:rgba(244,196,48,.10);border-color:var(--gold-dim)}
+  .read.hi .v{color:var(--gold-soft)}
+  .read.cmp .v{font-size:17px}
+
+  /* experiment */
+  .exp{margin-top:26px}
+  .exp-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media(max-width:920px){.exp-grid{grid-template-columns:1fr}}
+  .steps{font-size:14px;color:var(--text);line-height:1.7;padding-left:4px}
+  .steps li{margin-bottom:6px;list-style:none;display:flex;gap:10px}
+  .steps .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--bg1);border:1px solid var(--gold-dim);
+    color:var(--gold);font-family:'Kanit';font-weight:600;font-size:12px;display:grid;place-items:center;margin-top:2px}
+  table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}
+  th,td{padding:9px 8px;text-align:center;border-bottom:1px solid var(--border-soft)}
+  th{font-family:'Kanit';font-weight:600;color:var(--gold-soft);font-size:13px;background:rgba(255,255,255,.03)}
+  td{color:var(--text)}
+  tr:last-child td{border-bottom:none}
+  .empty-row td{color:var(--muted2);font-style:italic;padding:16px}
+  .graphs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+  @media(max-width:560px){.graphs{grid-template-columns:1fr}}
+  .gcard{background:var(--bg0);border:1px solid var(--border-soft);border-radius:12px;padding:10px}
+  .gcard h3{font-size:13px;color:#fff;text-align:center;margin-bottom:4px;font-weight:600}
+  .gcard canvas{width:100%;height:auto;display:block}
+  .result{margin-top:12px;background:rgba(54,224,160,.10);border:1px solid var(--green);border-radius:12px;
+    padding:12px 14px;font-size:13.5px;line-height:1.6}
+  .result b{color:var(--green)}
+  .result.pending{background:rgba(255,255,255,.04);border-color:var(--border);color:var(--muted)}
+  .formula{font-family:'Kanit';color:var(--gold-soft);font-weight:500}
+  .footer{color:var(--muted2);font-size:12px;text-align:center;margin-top:34px;line-height:1.7}
+  .hr{height:1px;background:var(--border-soft);margin:14px 0}
+
+  /* real-time timer */
+  .timer{background:rgba(244,196,48,.07);border:1px solid var(--gold-dim);border-radius:14px;padding:14px;margin:8px 0 12px;transition:box-shadow .2s,border-color .2s}
+  .timer.counting{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset, 0 0 22px rgba(244,196,48,.15)}
+  .timer-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+  .timer-live{display:flex;gap:20px;align-items:baseline}
+  .timer-live .big{font-family:'Kanit';font-weight:700;font-size:32px;color:var(--gold-soft);line-height:1}
+  .timer-live .big small{font-size:14px;color:var(--muted);font-weight:500}
+  .timer-live .sub{font-family:'Kanit';font-weight:600;font-size:19px;color:#fff;font-variant-numeric:tabular-nums}
+  .timer-live.flash .big{color:#fff}
+  .count-chips{display:flex;gap:7px}
+  .progress{height:9px;background:#24406f;border-radius:6px;overflow:hidden;margin-top:13px}
+  .progress>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--gold-soft));transition:width .25s;border-radius:6px}
+  input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+  .chip:disabled{opacity:.4;cursor:not-allowed}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">ฟิสิกส์ ม.5 · บทที่ 8 · กิจกรรม 8.2</div>
+    <h1>ห้องทดลองเสมือนจริง — การแกว่งของลูกตุ้มอย่างง่าย</h1>
+    <p>ทดลองหาคาบการแกว่ง (T) และความสัมพันธ์ระหว่าง T กับความยาวเชือก ปรับความเร็วการเล่นได้ พร้อมเวกเตอร์แสดงแรงและความเร็วครบตามทฤษฎี แล้วบันทึกผลเพื่อเขียนกราฟ T–l และ T–√l โดยอัตโนมัติ</p>
+    <div class="credit">โรงเรียนลองวิทยา · กลุ่มสาระวิทยาศาสตร์และเทคโนโลยี · ครูขจรศรี สุทธสังข์</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="lab">
+    <!-- STAGE -->
+    <div class="panel">
+      <h2><span class="dot"></span>เวทีการทดลอง</h2>
+      <div class="stage-wrap">
+        <canvas id="stage" width="720" height="560"></canvas>
+        <div class="badge" id="angleBadge">มุมเกิน 10° — การประมาณ sin θ ≈ θ เริ่มคลาดเคลื่อน</div>
+        <div class="stage-tip">ลากลูกตุ้มเพื่อตั้งมุมเริ่มต้นได้</div>
+      </div>
+      <div class="transport">
+        <button class="btn btn-gold" id="playBtn">▶ เล่น</button>
+        <button class="btn btn-ghost" id="resetBtn">↺ ปล่อยใหม่</button>
+        <button class="btn btn-ghost" id="trailBtn">เส้นทางการแกว่ง: เปิด</button>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="panel">
+      <h2><span class="dot"></span>ตัวควบคุมการทดลอง</h2>
+
+      <div class="ctrl">
+        <div class="ctrl-head"><label>ความยาวเชือก l</label><span class="val" id="lVal">0.80 m</span></div>
+        <input type="range" id="lSlider" min="0.20" max="1.20" step="0.01" value="0.80">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label>มวลลูกตุ้ม m</label><span class="val" id="mVal">0.50 kg</span></div>
+        <input type="range" id="mSlider" min="0.10" max="2.00" step="0.05" value="0.50">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label>มุมเริ่มต้น θ₀</label><span class="val" id="aVal">8°</span></div>
+        <input type="range" id="aSlider" min="2" max="45" step="1" value="8">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label>ความเร่งโน้มถ่วง g</label><span class="val" id="gVal">9.80 m/s²</span></div>
+        <input type="range" id="gSlider" min="1.0" max="25.0" step="0.1" value="9.8">
+        <div class="presets" style="margin-top:8px">
+          <button class="chip" data-g="9.8">🌍 โลก 9.8</button>
+          <button class="chip" data-g="1.6">🌙 ดวงจันทร์ 1.6</button>
+          <button class="chip" data-g="3.7">🔴 ดาวอังคาร 3.7</button>
+          <button class="chip" data-g="24.8">🪐 ดาวพฤหัส 24.8</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label>ความเร็วการเล่น</label><span class="val" id="spVal">1.0×</span></div>
+        <input type="range" id="spSlider" min="0.1" max="3.0" step="0.05" value="1.0">
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><label>แรงต้าน (อากาศ)</label><span class="val" id="dpVal">ไม่มี</span></div>
+        <input type="range" id="dpSlider" min="0" max="0.6" step="0.02" value="0">
+      </div>
+    </div>
+  </div>
+
+  <!-- VECTORS + READOUTS -->
+  <div class="lab" style="margin-top:22px">
+    <div class="panel">
+      <h2><span class="dot"></span>เวกเตอร์ปริมาณทางฟิสิกส์</h2>
+      <div class="vecs" id="vecToggles">
+        <label class="vec"><input type="checkbox" data-v="weight" checked><span class="swatch" style="background:var(--red)"></span><span>น้ำหนัก <b>mg</b><small>แรงโน้มถ่วง ทิศลง</small></span></label>
+        <label class="vec"><input type="checkbox" data-v="tension" checked><span class="swatch" style="background:var(--gold)"></span><span>แรงตึงเชือก <b>T</b><small>ตามเชือกเข้าหาจุดตรึง</small></span></label>
+        <label class="vec"><input type="checkbox" data-v="restore" checked><span class="swatch" style="background:var(--green)"></span><span>แรงดึงกลับ <b>−mg sin θ</b><small>ทำให้เกิด SHM</small></span></label>
+        <label class="vec"><input type="checkbox" data-v="along"><span class="swatch" style="background:var(--slate)"></span><span>องค์ประกอบ <b>mg cos θ</b><small>ตามแนวเชือก</small></span></label>
+        <label class="vec"><input type="checkbox" data-v="vel" checked><span class="swatch" style="background:var(--cyan)"></span><span>ความเร็ว <b>v</b><small>ตามแนวสัมผัส</small></span></label>
+        <label class="vec"><input type="checkbox" data-v="decomp"><span class="swatch" style="background:#b9c7e0"></span><span>เส้นแยกแรง<small>ช่วยมองการแตกแรง mg</small></span></label>
+      </div>
+      <div class="hr"></div>
+      <p style="font-size:12.5px;color:var(--muted);line-height:1.6">
+        แรงดึงกลับ (สีเขียว) คือองค์ประกอบของน้ำหนักในแนวสัมผัส มีค่า <b style="color:var(--green)">−mg sin θ</b>
+        เมื่อมุมเล็ก (θ &lt; 10°) จะประมาณได้ว่า <span class="formula">sin θ ≈ θ</span> ทำให้ความเร่งแปรผันตรงกับการกระจัด → เป็น SHM
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2><span class="dot"></span>ค่าที่อ่านได้ขณะนี้</h2>
+      <div class="reads">
+        <div class="read"><div class="k">มุมขณะนี้ θ</div><div class="v" id="rTheta">8.0<small> °</small></div></div>
+        <div class="read"><div class="k">ส่วนโค้ง s = lθ</div><div class="v" id="rS">0.00<small> m</small></div></div>
+        <div class="read"><div class="k">ความเร็ว v</div><div class="v" id="rV">0.00<small> m/s</small></div></div>
+        <div class="read"><div class="k">ความเร็วสูงสุด</div><div class="v" id="rVmax">0.00<small> m/s</small></div></div>
+        <div class="read hi"><div class="k">คาบจากทฤษฎี · T = 2π√(l/g)</div><div class="v" id="rTtheory">1.79<small> s</small></div></div>
+        <div class="read hi"><div class="k">คาบที่วัดได้ · จากการแกว่ง</div><div class="v" id="rTmeas">—<small> s</small></div></div>
+        <div class="read cmp"><div class="k">ความถี่ f = 1/T</div><div class="v" id="rF">0.56<small> Hz</small></div></div>
+        <div class="read cmp"><div class="k">ความถี่เชิงมุม ω = √(g/l)</div><div class="v" id="rW">3.50<small> rad/s</small></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPERIMENT -->
+  <div class="panel exp">
+    <h2><span class="dot"></span>ทำการทดลองตามกิจกรรม 8.2 — บันทึกผล &amp; เขียนกราฟ</h2>
+    <div class="exp-grid">
+      <div>
+        <ul class="steps">
+          <li><span class="n">1</span><span>ตั้งมุมเริ่มต้นให้ <b>น้อยกว่า 10°</b> (เช่น 8°) เลือกจำนวนรอบที่จะนับ แล้วกด <b>เริ่มจับเวลา</b></span></li>
+          <li><span class="n">2</span><span>โปรแกรมจะ <b>นับรอบและจับเวลาแบบเรียลไทม์</b> ไปพร้อมกับการแกว่งจริง จนครบจำนวนรอบที่เลือก</span></li>
+          <li><span class="n">3</span><span>เมื่อครบ ระบบ <b>บันทึก t และ T = t ⁄ จำนวนรอบ</b> ลงตารางให้อัตโนมัติ</span></li>
+          <li><span class="n">4</span><span>เปลี่ยน <b>ความยาวเชือก l</b> แล้วทำซ้ำ ให้ครบอย่างน้อย <b>5 ค่า</b></span></li>
+          <li><span class="n">5</span><span>สังเกตกราฟ T–l และ T–√l ที่เกิดขึ้น แล้วตอบคำถามท้ายกิจกรรม</span></li>
+        </ul>
+
+        <div class="timer" id="timerCard">
+          <div class="timer-row">
+            <div class="timer-live" id="timerLive">
+              <div class="big"><span id="liveCount">0</span><small> / <span id="liveTarget">30</span> รอบ</small></div>
+              <div class="sub">t = <span id="liveTime">0.00</span> s</div>
+            </div>
+            <div class="count-chips" id="countChips">
+              <button class="chip" data-n="10">10 รอบ</button>
+              <button class="chip" data-n="20">20 รอบ</button>
+              <button class="chip active" data-n="30">30 รอบ</button>
+            </div>
+          </div>
+          <div class="progress"><i id="progBar"></i></div>
+          <div class="transport" style="margin-top:12px">
+            <button class="btn btn-gold" id="startBtn">⏱ เริ่มจับเวลา</button>
+            <button class="btn btn-ghost" id="quickBtn">＋ บันทึกทันที</button>
+            <button class="btn btn-ghost" id="stopBtn">หยุด</button>
+            <button class="btn btn-ghost" id="clrBtn">ล้างตาราง</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted2);margin-top:9px">โหมดจับเวลา = นับครบรอบเหมือนแล็บจริง (เร่ง “ความเร็วการเล่น” ให้ไวขึ้นได้) · บันทึกทันที = ใช้คาบที่วัดได้ขณะนั้น ไม่ต้องรอครบรอบ</div>
+        </div>
+
+        <table id="dataTable">
+          <thead><tr><th>ครั้งที่</th><th>l (m)</th><th>√l (m^½)</th><th>รอบ</th><th>t (s)</th><th>T (s)</th></tr></thead>
+          <tbody id="dataBody">
+            <tr class="empty-row"><td colspan="6">ยังไม่มีข้อมูล — กด “เริ่มจับเวลา” เพื่อเริ่มการทดลอง</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="graphs">
+          <div class="gcard"><h3>กราฟ T กับ l</h3><canvas id="g1" width="380" height="300"></canvas></div>
+          <div class="gcard"><h3>กราฟ T กับ √l</h3><canvas id="g2" width="380" height="300"></canvas></div>
+        </div>
+        <div class="result pending" id="resultBox">
+          เก็บข้อมูลให้ครบอย่างน้อย 2 ค่า แล้วระบบจะหาความชัน k ของกราฟ T–√l และคำนวณค่า g ของ “ดาว” นี้ให้
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    หลักการ: T = 2π√(l/g) · คาบไม่ขึ้นกับมวลและแอมพลิจูด (เมื่อมุมเล็ก) · ความชันกราฟ T–√l คือ k = 2π/√g ⟹ g = 4π²/k²<br>
+    ห้องทดลองเสมือนจริงนี้จำลองสมการการเคลื่อนที่จริงของลูกตุ้ม (รวมผลของมุมกว้าง) เพื่อให้นักเรียนเห็นทั้งกรณี SHM และกรณีที่เบี่ยงเบนจากทฤษฎี
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // ---------- physics state ----------
+  const P = { L:0.80, m:0.50, g:9.8, theta0:8*Math.PI/180, damp:0, speed:1.0 };
+  let theta = P.theta0, omega = 0;
+  let running = false, simTime = 0, vmax = 0;
+  let showTrail = !reduceMotion;
+  const trail = [];
+
+  // period measurement via upward zero-crossings
+  let lastCross = null, recentT = [], measuredT = null;
+
+  const vis = { weight:true, tension:true, restore:true, along:false, vel:true, decomp:false };
+
+  // real-time stopwatch state (counts actual oscillations of the swinging bob)
+  const timing = { active:false, target:30, count:0, t0:null, elapsed:0, lastCount:0, lastElapsed:0 };
+
+  // ---------- canvas ----------
+  const cv = $('stage'), ctx = cv.getContext('2d');
+  function fitCanvas(){
+    const cssW = cv.clientWidth || 720;
+    const cssH = Math.round(cssW * 560/720);
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(cssW*dpr); cv.height = Math.round(cssH*dpr);
+    cv.style.height = cssH+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    W = cssW; H = cssH;
+  }
+  let W=720, H=560;
+
+  // pixels per meter so longest string fits stage
+  function pxPerMeter(){ return (H-110) / 1.20; }
+  function pivot(){ return { x: W/2, y: 70 }; }
+
+  // ---------- helpers ----------
+  function arrow(x0,y0,x1,y1,color,width,label,labelCol){
+    const dx=x1-x0, dy=y1-y0, len=Math.hypot(dx,dy);
+    if(len<3) return;
+    const ang=Math.atan2(dy,dx), head=Math.min(12, len*0.35);
+    ctx.save();
+    ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=width;
+    ctx.shadowColor=color; ctx.shadowBlur=8; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x1-head*Math.cos(ang-0.42), y1-head*Math.sin(ang-0.42));
+    ctx.lineTo(x1-head*Math.cos(ang+0.42), y1-head*Math.sin(ang+0.42));
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    if(label){
+      ctx.save();
+      ctx.font="600 14px Kanit, sans-serif";
+      ctx.fillStyle=labelCol||color; ctx.shadowColor='#0A1432'; ctx.shadowBlur=6;
+      ctx.fillText(label, x1+6*Math.cos(ang)+ (dx<0?-4:4), y1+6*Math.sin(ang)+ (dy<0? -4:14));
+      ctx.restore();
+    }
+  }
+
+  // ---------- draw ----------
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const pv = pivot(), ppm = pxPerMeter(), Lpx = P.L*ppm;
+    const bx = pv.x + Lpx*Math.sin(theta);
+    const by = pv.y + Lpx*Math.cos(theta);
+
+    // equilibrium dashed line
+    ctx.save();
+    ctx.strokeStyle="rgba(146,166,201,.35)"; ctx.setLineDash([5,6]); ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(pv.x,pv.y); ctx.lineTo(pv.x, pv.y+Lpx+34); ctx.stroke();
+    ctx.restore();
+
+    // amplitude arc at pivot
+    ctx.save();
+    ctx.strokeStyle="rgba(244,196,48,.55)"; ctx.lineWidth=2;
+    ctx.beginPath();
+    const a0=Math.PI/2, aNow=Math.PI/2 - theta; // measured from +x downward
+    ctx.arc(pv.x,pv.y, 46, Math.min(a0,aNow), Math.max(a0,aNow));
+    ctx.stroke();
+    ctx.fillStyle="#F6CE5B";
+    ctx.font="600 13px Kanit, sans-serif";
+    ctx.fillText("θ", pv.x + 56*Math.sin(theta/2), pv.y + 56*Math.cos(theta/2));
+    ctx.restore();
+
+    // trail
+    if(showTrail && trail.length>1){
+      for(let i=1;i<trail.length;i++){
+        const t=trail[i], p=trail[i-1];
+        ctx.strokeStyle="rgba(244,196,48,"+(i/trail.length*0.5).toFixed(3)+")";
+        ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(t.x,t.y); ctx.stroke();
+      }
+    }
+
+    // ceiling
+    ctx.save();
+    ctx.fillStyle="#6E83A8"; ctx.fillRect(pv.x-70, pv.y-12, 140, 12);
+    ctx.fillStyle="#92A6C9";
+    for(let i=-60;i<=56;i+=12){ ctx.beginPath(); ctx.moveTo(pv.x+i,pv.y); ctx.lineTo(pv.x+i-9,pv.y-12); ctx.lineWidth=1.5; ctx.strokeStyle="#5A6E92"; ctx.stroke(); }
+    ctx.restore();
+
+    // string
+    ctx.strokeStyle="#C7D4EA"; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.moveTo(pv.x,pv.y); ctx.lineTo(bx,by); ctx.stroke();
+    // pivot dot
+    ctx.fillStyle="#C7D4EA"; ctx.beginPath(); ctx.arc(pv.x,pv.y,4,0,7); ctx.fill();
+
+    // ----- vectors (drawn before bob so bob sits on top of tails) -----
+    const g=P.g, m=P.m, L=P.L;
+    const mg = m*g;
+    const refLen = 96;               // mg always drawn this long (reference)
+    const unit = refLen/Math.max(mg,1e-6);   // px per Newton
+    // unit vectors
+    const sinT=Math.sin(theta), cosT=Math.cos(theta);
+    const stringHat = {x:-sinT, y:-cosT};        // toward pivot
+    const outwardHat= {x: sinT, y: cosT};        // away from pivot (along string)
+    const tanHat    = {x: cosT, y:-sinT};        // increasing theta direction
+
+    // tension magnitude = mg cosθ + m ω² L (centripetal)
+    const Tmag = mg*cosT + m*omega*omega*L;
+    // velocity (signed) v = ω L
+    const v = omega*L;
+
+    // decomposition guides
+    if(vis.decomp){
+      ctx.save(); ctx.setLineDash([3,4]); ctx.lineWidth=1.4; ctx.strokeStyle="rgba(185,199,224,.55)";
+      const wEnd={x:bx, y:by+mg*unit};
+      const alongEnd={x:bx+outwardHat.x*mg*cosT*unit, y:by+outwardHat.y*mg*cosT*unit};
+      ctx.beginPath(); ctx.moveTo(alongEnd.x,alongEnd.y); ctx.lineTo(wEnd.x,wEnd.y); ctx.stroke();
+      const tanEnd={x:bx-tanHat.x*mg*sinT*unit, y:by-tanHat.y*mg*sinT*unit};
+      ctx.beginPath(); ctx.moveTo(tanEnd.x,tanEnd.y); ctx.lineTo(wEnd.x,wEnd.y); ctx.stroke();
+      ctx.restore();
+    }
+    if(vis.weight)  arrow(bx,by, bx, by+mg*unit, "#FF5C5C", 3.5, "mg");
+    if(vis.tension) arrow(bx,by, bx+stringHat.x*Tmag*unit, by+stringHat.y*Tmag*unit, "#F4C430", 3.5, "T");
+    if(vis.along)   arrow(bx,by, bx+outwardHat.x*mg*cosT*unit, by+outwardHat.y*mg*cosT*unit, "#7E97C2", 3, "mg cos θ");
+    if(vis.restore){
+      // restoring = -mg sinθ along tanHat  => vector
+      arrow(bx,by, bx - tanHat.x*mg*sinT*unit, by - tanHat.y*mg*sinT*unit, "#36E0A0", 3.5, "mg sin θ");
+    }
+    if(vis.vel && Math.abs(v)>1e-3){
+      const vs=58; // px per m/s
+      let vl=v*vs; const cap=150; if(Math.abs(vl)>cap) vl=cap*Math.sign(vl);
+      arrow(bx,by, bx+tanHat.x*vl, by+tanHat.y*vl, "#5BC8FF", 3.5, "v");
+    }
+
+    // bob (point mass; radius purely visual ~ mass)
+    const r = 9 + Math.cbrt(m)*9;
+    const grd=ctx.createRadialGradient(bx-r*0.3,by-r*0.3,2,bx,by,r);
+    grd.addColorStop(0,"#FCE9A6"); grd.addColorStop(0.5,"#F4C430"); grd.addColorStop(1,"#C99A22");
+    ctx.fillStyle=grd; ctx.beginPath(); ctx.arc(bx,by,r,0,7); ctx.fill();
+    ctx.strokeStyle="#8A6A12"; ctx.lineWidth=1.5; ctx.stroke();
+  }
+
+  // ---------- integrator (RK4) ----------
+  function accel(th, om){ return -(P.g/P.L)*Math.sin(th) - P.damp*om; }
+  function step(dt){
+    const oldTheta=theta;
+    const k1o=omega, k1a=accel(theta,omega);
+    const k2o=omega+0.5*dt*k1a, k2a=accel(theta+0.5*dt*k1o, omega+0.5*dt*k1a);
+    const k3o=omega+0.5*dt*k2a, k3a=accel(theta+0.5*dt*k2o, omega+0.5*dt*k2a);
+    const k4o=omega+dt*k3a,     k4a=accel(theta+dt*k3o,     omega+dt*k3a);
+    const newTheta=theta + dt/6*(k1o+2*k2o+2*k3o+k4o);
+    const newOmega=omega + dt/6*(k1a+2*k2a+2*k3a+k4a);
+
+    // detect upward zero crossing (theta from - to +) → once per full period
+    if(oldTheta<0 && newTheta>=0 && newOmega>0){
+      if(lastCross!==null){
+        const T=simTime-lastCross;
+        if(T>0.05){ recentT.push(T); if(recentT.length>4) recentT.shift();
+          measuredT = recentT.reduce((a,b)=>a+b,0)/recentT.length; }
+      }
+      lastCross=simTime;
+      // real-time oscillation counting tied to the actual swing
+      if(timing.active){
+        if(timing.t0===null){ timing.t0=simTime; timing.count=0; }
+        else {
+          timing.count++; timing.elapsed=simTime-timing.t0; flashTimer();
+          if(timing.count>=timing.target) finishTiming();
+        }
+      }
+    }
+    theta=newTheta; omega=newOmega;
+    const v=Math.abs(omega*P.L); if(v>vmax) vmax=v;
+  }
+
+  // ---------- loop ----------
+  let lastTs=null, acc=0;
+  const DT=0.001;
+  function frame(ts){
+    if(lastTs===null) lastTs=ts;
+    let real=(ts-lastTs)/1000; lastTs=ts;
+    if(real>0.05) real=0.05;
+    if(running){
+      acc += real*P.speed; simTime += real*P.speed;
+      // cap simTime contribution; integrate
+      let n=0;
+      while(acc>=DT && n<6000){ step(DT); acc-=DT; n++; }
+      if(showTrail){
+        const pv=pivot(), Lpx=P.L*pxPerMeter();
+        trail.push({x:pv.x+Lpx*Math.sin(theta), y:pv.y+Lpx*Math.cos(theta)});
+        if(trail.length>(reduceMotion?30:90)) trail.shift();
+      }
+    }
+    draw(); updateReadouts(); updateTimingDisplay();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- readouts ----------
+  function fmt(x,d){ return (x).toFixed(d); }
+  function updateReadouts(){
+    const Ttheory=2*Math.PI*Math.sqrt(P.L/P.g);
+    $('rTheta').innerHTML = fmt(theta*180/Math.PI,1)+'<small> °</small>';
+    $('rS').innerHTML = fmt(P.L*theta,3)+'<small> m</small>';
+    $('rV').innerHTML = fmt(Math.abs(omega*P.L),2)+'<small> m/s</small>';
+    $('rVmax').innerHTML = fmt(vmax,2)+'<small> m/s</small>';
+    $('rTtheory').innerHTML = fmt(Ttheory,2)+'<small> s</small>';
+    $('rTmeas').innerHTML = measuredT? fmt(measuredT,2)+'<small> s</small>' : '—<small> s</small>';
+    $('rF').innerHTML = fmt(1/Ttheory,2)+'<small> Hz</small>';
+    $('rW').innerHTML = fmt(Math.sqrt(P.g/P.L),2)+'<small> rad/s</small>';
+  }
+
+  // ---------- controls ----------
+  function setFill(el){ const min=+el.min,max=+el.max,v=+el.value; el.style.setProperty('--fill',((v-min)/(max-min)*100)+'%'); }
+  function resetMotion(keepAngle){
+    theta=P.theta0;
+    omega=0; simTime=0; vmax=0; lastCross=null; recentT=[]; measuredT=null; trail.length=0;
+  }
+
+  $('lSlider').addEventListener('input',e=>{P.L=+e.target.value;$('lVal').textContent=fmt(P.L,2)+' m';setFill(e.target);resetMotion(true);});
+  $('mSlider').addEventListener('input',e=>{P.m=+e.target.value;$('mVal').textContent=fmt(P.m,2)+' kg';setFill(e.target);});
+  $('aSlider').addEventListener('input',e=>{const d=+e.target.value;P.theta0=d*Math.PI/180;$('aVal').textContent=d+'°';setFill(e.target);$('angleBadge').classList.toggle('show',d>10);resetMotion(true);});
+  $('gSlider').addEventListener('input',e=>{P.g=+e.target.value;$('gVal').textContent=fmt(P.g,2)+' m/s²';setFill(e.target);resetMotion(true);syncGChips();});
+  $('spSlider').addEventListener('input',e=>{P.speed=+e.target.value;$('spVal').textContent=fmt(P.speed,1)+'×';setFill(e.target);});
+  $('dpSlider').addEventListener('input',e=>{P.damp=+e.target.value;$('dpVal').textContent=P.damp===0?'ไม่มี':fmt(P.damp,2);setFill(e.target);});
+
+  function syncGChips(){ document.querySelectorAll('.chip[data-g]').forEach(c=>c.classList.toggle('active', Math.abs(+c.dataset.g-P.g)<0.05)); }
+  document.querySelectorAll('.chip[data-g]').forEach(c=>c.addEventListener('click',()=>{
+    P.g=+c.dataset.g; const gs=$('gSlider'); gs.value=P.g; $('gVal').textContent=fmt(P.g,2)+' m/s²'; setFill(gs);
+    resetMotion(true); syncGChips();
+  }));
+
+  $('playBtn').addEventListener('click',()=>{ running=!running; $('playBtn').textContent = running?'⏸ หยุดชั่วคราว':'▶ เล่น'; lastTs=null; });
+  $('resetBtn').addEventListener('click',()=>{ stopTiming(true); resetMotion(true); running=true; $('playBtn').textContent='⏸ หยุดชั่วคราว'; lastTs=null; });
+  $('trailBtn').addEventListener('click',()=>{ showTrail=!showTrail; trail.length=0; $('trailBtn').textContent='เส้นทางการแกว่ง: '+(showTrail?'เปิด':'ปิด'); });
+
+  $('vecToggles').addEventListener('change',e=>{ if(e.target.dataset.v) vis[e.target.dataset.v]=e.target.checked; });
+
+  // drag to set angle
+  let dragging=false;
+  function pointerAngle(ev){
+    const rect=cv.getBoundingClientRect();
+    const x=(ev.touches?ev.touches[0].clientX:ev.clientX)-rect.left;
+    const y=(ev.touches?ev.touches[0].clientY:ev.clientY)-rect.top;
+    const pv=pivot();
+    let a=Math.atan2(x-pv.x, y-pv.y);
+    a=Math.max(-Math.PI*0.49,Math.min(Math.PI*0.49,a));
+    return a;
+  }
+  function startDrag(ev){ if(timing.active) stopTiming(false); dragging=true; running=false; $('playBtn').textContent='▶ เล่น'; theta=pointerAngle(ev); omega=0; const d=Math.round(Math.abs(theta*180/Math.PI)); ev.preventDefault(); }
+  function moveDrag(ev){ if(!dragging)return; theta=pointerAngle(ev); omega=0; ev.preventDefault(); }
+  function endDrag(){ if(!dragging)return; dragging=false; P.theta0=theta; const d=Math.round(Math.abs(theta*180/Math.PI)); const as=$('aSlider'); as.value=Math.min(45,Math.max(2,d)); $('aVal').textContent=as.value+'°'; setFill(as); $('angleBadge').classList.toggle('show', d>10); resetMotion(true); }
+  cv.addEventListener('mousedown',startDrag); window.addEventListener('mousemove',moveDrag); window.addEventListener('mouseup',endDrag);
+  cv.addEventListener('touchstart',startDrag,{passive:false}); cv.addEventListener('touchmove',moveDrag,{passive:false}); cv.addEventListener('touchend',endDrag);
+
+  // ---------- experiment data ----------
+  const data=[]; // {l, N, t, T}
+  function renderTable(){
+    const tb=$('dataBody'); tb.innerHTML='';
+    if(data.length===0){ tb.innerHTML='<tr class="empty-row"><td colspan="6">ยังไม่มีข้อมูล — กด “เริ่มจับเวลา” เพื่อเริ่มการทดลอง</td></tr>'; return; }
+    data.forEach((d,i)=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${i+1}</td><td>${d.l.toFixed(2)}</td><td>${Math.sqrt(d.l).toFixed(3)}</td><td>${d.N}</td><td>${d.t.toFixed(2)}</td><td>${d.T.toFixed(3)}</td>`;
+      tb.appendChild(tr);
+    });
+  }
+
+  // ---------- real-time timing controls ----------
+  function enableParams(on){
+    ['lSlider','gSlider','aSlider','dpSlider'].forEach(id=>$(id).disabled=!on);
+    document.querySelectorAll('.chip[data-g]').forEach(c=>c.disabled=!on);
+    document.querySelectorAll('.chip[data-n]').forEach(c=>c.disabled=!on);
+  }
+  function flashTimer(){
+    const el=$('timerLive'); el.classList.add('flash');
+    setTimeout(()=>el.classList.remove('flash'),120);
+  }
+  function updateTimingDisplay(){
+    $('liveTarget').textContent=timing.target;
+    if(timing.active){
+      $('liveCount').textContent=timing.count;
+      const el=(timing.t0!==null)?(simTime-timing.t0):0;
+      $('liveTime').textContent=el.toFixed(2);
+    } else {
+      $('liveCount').textContent=timing.lastCount;
+      $('liveTime').textContent=timing.lastElapsed.toFixed(2);
+    }
+    const cnt = timing.active? timing.count : timing.lastCount;
+    $('progBar').style.width = Math.min(100, cnt/timing.target*100) + '%';
+  }
+  function startTiming(){
+    if(timing.active) return;
+    timing.active=true; timing.t0=null; timing.count=0; timing.elapsed=0;
+    running=true; lastTs=null; $('playBtn').textContent='⏸ หยุดชั่วคราว';
+    $('timerCard').classList.add('counting');
+    $('startBtn').textContent='⏱ กำลังจับเวลา…'; $('startBtn').disabled=true;
+    enableParams(false);
+    updateTimingDisplay();
+  }
+  function stopTiming(silent){
+    if(!timing.active) return;
+    timing.active=false;
+    $('timerCard').classList.remove('counting');
+    $('startBtn').textContent='⏱ เริ่มจับเวลา'; $('startBtn').disabled=false;
+    enableParams(true);
+    if(!silent) updateTimingDisplay();
+  }
+  function finishTiming(){
+    const N=timing.target, tN=timing.elapsed, T=tN/N;
+    timing.lastCount=N; timing.lastElapsed=tN;
+    data.push({l:P.L, N:N, t:tN, T:T});
+    stopTiming(true);
+    renderTable(); drawGraphs(); computeResult(); updateTimingDisplay();
+    $('startBtn').textContent='✓ บันทึกแล้ว · จับเวลาอีกครั้ง';
+    setTimeout(()=>{ if(!timing.active) $('startBtn').textContent='⏱ เริ่มจับเวลา'; },2200);
+  }
+
+  $('startBtn').addEventListener('click',startTiming);
+  $('stopBtn').addEventListener('click',()=>stopTiming(false));
+  $('quickBtn').addEventListener('click',()=>{
+    if(timing.active) return;
+    const T = measuredT || (2*Math.PI*Math.sqrt(P.L/P.g));
+    data.push({l:P.L, N:30, t:30*T, T:T});
+    timing.lastCount=30; timing.lastElapsed=30*T;
+    renderTable(); drawGraphs(); computeResult(); updateTimingDisplay();
+  });
+  document.querySelectorAll('.chip[data-n]').forEach(c=>c.addEventListener('click',()=>{
+    if(timing.active) return;
+    timing.target=+c.dataset.n;
+    document.querySelectorAll('.chip[data-n]').forEach(x=>x.classList.remove('active'));
+    c.classList.add('active'); updateTimingDisplay();
+  }));
+  $('clrBtn').addEventListener('click',()=>{ data.length=0; renderTable(); drawGraphs(); computeResult(); });
+
+  // ---------- graph drawing ----------
+  function plot(canvas, xs, ys, xlabel, color, fitThroughOrigin){
+    const c=canvas.getContext('2d');
+    const dpr=window.devicePixelRatio||1;
+    const cssW=canvas.clientWidth||380, cssH=Math.round(cssW*300/380);
+    canvas.width=cssW*dpr; canvas.height=cssH*dpr; canvas.style.height=cssH+'px';
+    c.setTransform(dpr,0,0,dpr,0,0);
+    const w=cssW,h=cssH, mL=42,mR=12,mT=12,mB=34;
+    c.clearRect(0,0,w,h);
+    const xmax=Math.max(0.01, Math.max(...xs,0.01))*1.15;
+    const ymax=Math.max(0.01, Math.max(...ys,0.01))*1.15;
+    const X=v=>mL+(v/xmax)*(w-mL-mR);
+    const Y=v=>h-mB-(v/ymax)*(h-mT-mB);
+    // grid
+    c.strokeStyle="rgba(146,166,201,.16)"; c.lineWidth=1; c.font="10px Sarabun"; c.fillStyle="#92A6C9";
+    for(let i=0;i<=5;i++){ const gx=mL+i/5*(w-mL-mR); c.beginPath();c.moveTo(gx,mT);c.lineTo(gx,h-mB);c.stroke();
+      c.textAlign="center"; c.fillText((xmax*i/5).toFixed(2), gx, h-mB+14); }
+    for(let i=0;i<=4;i++){ const gy=h-mB-i/4*(h-mT-mB); c.beginPath();c.moveTo(mL,gy);c.lineTo(w-mR,gy);c.stroke();
+      c.textAlign="right"; c.fillText((ymax*i/4).toFixed(1), mL-5, gy+3); }
+    // axes labels
+    c.fillStyle="#C7D4EA"; c.textAlign="center"; c.font="600 11px Kanit";
+    c.fillText(xlabel, mL+(w-mL-mR)/2, h-4);
+    c.save(); c.translate(11, mT+(h-mT-mB)/2); c.rotate(-Math.PI/2); c.fillText("T (s)",0,0); c.restore();
+    // fit line through origin
+    if(fitThroughOrigin && xs.length>=2){
+      let sxy=0,sxx=0; for(let i=0;i<xs.length;i++){sxy+=xs[i]*ys[i];sxx+=xs[i]*xs[i];}
+      const k=sxy/sxx;
+      c.strokeStyle="rgba(244,196,48,.55)"; c.lineWidth=2; c.setLineDash([6,5]);
+      c.beginPath(); c.moveTo(X(0),Y(0)); c.lineTo(X(xmax),Y(k*xmax)); c.stroke(); c.setLineDash([]);
+    } else if(xs.length>=2){
+      // smooth curve guide T=2π√(l/g_est): fit by least squares c2 where T=c2*sqrt(l)
+      let sxy=0,sxx=0; for(let i=0;i<xs.length;i++){const sq=Math.sqrt(xs[i]); sxy+=sq*ys[i]; sxx+=xs[i];}
+      const c2=sxy/Math.max(sxx,1e-9);
+      c.strokeStyle="rgba(255,92,92,.5)"; c.lineWidth=2; c.setLineDash([6,5]);
+      c.beginPath(); let first=true;
+      for(let xv=0;xv<=xmax;xv+=xmax/60){ const yv=c2*Math.sqrt(xv); const px=X(xv),py=Y(yv); if(first){c.moveTo(px,py);first=false;}else c.lineTo(px,py);}
+      c.stroke(); c.setLineDash([]);
+    }
+    // points
+    c.fillStyle=color;
+    for(let i=0;i<xs.length;i++){ c.beginPath(); c.arc(X(xs[i]),Y(ys[i]),4.5,0,7); c.fill();
+      c.strokeStyle="#0A1432"; c.lineWidth=1.5; c.stroke(); }
+  }
+  function drawGraphs(){
+    const ls=data.map(d=>d.l), ts=data.map(d=>d.T), sqls=data.map(d=>Math.sqrt(d.l));
+    plot($('g1'), ls, ts, "l (m)", "#5BC8FF", false);
+    plot($('g2'), sqls, ts, "√l (m^½)", "#F4C430", true);
+  }
+  function computeResult(){
+    const box=$('resultBox');
+    if(data.length<2){ box.className="result pending";
+      box.innerHTML="เก็บข้อมูลให้ครบอย่างน้อย 2 ค่า แล้วระบบจะหาความชัน k ของกราฟ T–√l และคำนวณค่า g ของ “ดาว” นี้ให้"; return; }
+    const sqls=data.map(d=>Math.sqrt(d.l)), ts=data.map(d=>d.T);
+    let sxy=0,sxx=0; for(let i=0;i<sqls.length;i++){sxy+=sqls[i]*ts[i];sxx+=sqls[i]*sqls[i];}
+    const k=sxy/sxx; const gCalc=4*Math.PI*Math.PI/(k*k);
+    const err=Math.abs(gCalc-P.g)/P.g*100;
+    box.className="result";
+    box.innerHTML = `กราฟ T–√l เป็น<b> เส้นตรงผ่านจุดกำเนิด</b> มีความชัน <span class="formula">k = ${k.toFixed(3)} s·m^(−½)</span><br>`+
+      `นำไปคำนวณ <span class="formula">g = 4π²/k² = <b>${gCalc.toFixed(2)} m/s²</b></span> `+
+      `(ค่าที่ตั้งไว้คือ ${P.g.toFixed(2)} m/s² · คลาดเคลื่อน ${err.toFixed(1)}%)<br>`+
+      `ส่วนกราฟ T–l มีลักษณะ<b> เส้นโค้ง</b> แสดงว่า T ไม่แปรผันตรงกับ l แต่แปรผันตรงกับ √l`;
+  }
+
+  // ---------- init ----------
+  function initFills(){ ['lSlider','mSlider','aSlider','gSlider','spSlider','dpSlider'].forEach(id=>setFill($(id))); }
+  function onResize(){ fitCanvas(); drawGraphs(); }
+  window.addEventListener('resize', onResize);
+  fitCanvas(); initFills(); syncGChips(); renderTable(); drawGraphs(); resetMotion(true);
+  running=true; $('playBtn').textContent='⏸ หยุดชั่วคราว';
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
